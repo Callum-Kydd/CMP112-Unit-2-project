@@ -16,15 +16,18 @@ public class PlayerMovement : MonoBehaviour
     Vector3 MoveDirection;
 
     Rigidbody rb;
+    CapsuleCollider capsule;
     bool TouchingGround;
 
     private void Start()
     {
         rb = GetComponent<Rigidbody>();
+        capsule = GetComponent<CapsuleCollider>();
     }
 
     private void Update()
     {
+        TouchingGround = IsGrounded();
         PlayerInput();
 
         MovementSpeed = Mathf.Clamp(MovementSpeed, 7f, 7.5f);
@@ -52,20 +55,18 @@ public class PlayerMovement : MonoBehaviour
         rb.AddForce(Vector3.up * JumpPower, ForceMode.Impulse);
     }
 
-    private void OnCollisionStay(Collision collision)
+    private bool IsGrounded()
     {
-        if (collision.gameObject.CompareTag("Ground"))
-        {
-            TouchingGround = true;
-        }
-    }
+        // Slightly narrower than the capsule, so walls don't count
+        float radius = capsule.bounds.extents.x * 0.9f;
 
-    private void OnCollisionExit(Collision collision)
-    {
-        if (collision.gameObject.CompareTag("Ground"))
-        {
-            TouchingGround = false;
-        }
+        // Reaches just 0.05 units below the bottom of the capsule
+        float distance = capsule.bounds.extents.y - radius + 0.05f;
+
+        return Physics.SphereCast(capsule.bounds.center, radius, Vector3.down,
+                   out RaycastHit hit, distance, Physics.AllLayers,
+                   QueryTriggerInteraction.Ignore)
+               && hit.collider.CompareTag("Ground");
     }
 
     private void PlayerInput()
@@ -79,7 +80,7 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    private void MovePlayer()
+    private void MovePlayer() //Ai assisted
     {
         MoveDirection = Orientation.forward * VerticalInput +
                         Orientation.right * HorizontalInput;
@@ -92,7 +93,7 @@ public class PlayerMovement : MonoBehaviour
         );
     }
 
-    private void LimitSpeed()
+    private void LimitSpeed() //Ai assisted
     {
         Vector3 horizontalVelocity = new Vector3(
             rb.linearVelocity.x,
